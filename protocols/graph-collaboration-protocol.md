@@ -26,6 +26,8 @@ The protocol addresses those problems by treating substantial work as a dependen
 
 ## Suitability Test
 
+Graph is optional. Keep the lightweight workflow by default. The verification requirements below apply only when using Graph.
+
 Recommend the protocol when one signal is dominant or several of these are present:
 
 - The task contains three or more meaningfully independent workstreams.
@@ -80,17 +82,17 @@ Workers must not infer that their node represents the whole task. They return ev
 
 ### Fresh Verifier Contexts: Independent Skeptics
 
-A consequential implementation should be reviewed from a context that did not participate in producing it.
+For each required independent review, start a verifier that did not produce the work and inherits no conversation history. In Codex use `fork_turns: none`. The same model is fine. If isolation is unavailable, record BLOCKED and report what remains unverified.
 
-The verifier should receive:
+Give the verifier only the context needed to check the work:
 
-- The objective.
+- The original request and relevant user corrections, so the verifier can catch omitted requirements.
 - Acceptance criteria and invariants.
 - The relevant diff or artifact.
 - Required verification surfaces.
 - Known environmental limits.
 
-The verifier should not receive the implementer's persuasive narrative or chain of reasoning unless a specific diagnostic requires it. Its job is to find reasons the node should not pass.
+Withhold the builder's completion summary, rationale, and verdict. The verifier must inspect the artifact directly and try to disprove the claimed outcome. Return findings to the builder for repairs so the verifier stays independent.
 
 ### Anchors: Evidence That Cannot Be Negotiated
 
@@ -195,7 +197,14 @@ The orchestrator should synthesize only after reduction. A missing node must rem
 
 ### 6. Verify In Fresh Context
 
-Use a fresh verifier when work is consequential, broad, security-sensitive, production-facing, or likely to suffer from implementer bias.
+When defining the graph, mark which outcomes require independent review. Include consequential, broad, security-sensitive, production-facing, or bias-prone work. Group related checks into one review where practical. Use deterministic checks alone for routine nodes.
+
+For each required review:
+
+1. Compare the acceptance criteria against the original request. Flag any missing requirement.
+2. Inspect the exact revision or artifact under review. Run focused checks or inspect authoritative results tied to that version. For behavior changes, exercise the affected path in the required environment within existing permissions.
+3. Return a compact record with verifier identity, revision or artifact digest, and one line per requirement giving the verdict, observed evidence, and any gap. Use PASS for demonstrated outcomes, FAIL for observed defects, and BLOCKED for missing access or insufficient evidence.
+4. After a FAIL, repair and repeat independent verification for the affected requirements. If an artifact, dependency, or environment changes, reopen only the checks it could invalidate. Reuse unaffected evidence.
 
 Useful verifier lenses include:
 
@@ -207,6 +216,8 @@ Useful verifier lenses include:
 - Product and UX acceptance criteria.
 
 ### 7. Fan In Through Explicit Gates
+
+Before claiming completion, match the original request to current evidence, including any required checks of the integrated result. Every required independent review must have a current PASS. A missing, stale, failed, or blocked review leaves the affected work open. Report partial progress and the specific gap. The primary thread cannot substitute its own approval.
 
 The final gate should answer:
 
@@ -228,7 +239,7 @@ For graph-appropriate work:
 3. Show the smallest useful dependency graph.
 4. Define node contracts and expected outputs.
 5. Execute independent nodes in parallel where safe.
-6. Run fresh verification for consequential nodes.
+6. Run the required independent reviews in fresh contexts.
 7. Reduce outputs and expose missing or conflicting evidence.
 8. Integrate only after required upstream contracts pass.
 9. Run final anchors proportionate to the risk.
